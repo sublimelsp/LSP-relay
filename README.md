@@ -33,7 +33,7 @@ Available settings (inside the `settings` object):
 |---------|-------------|---------|
 | `settings.pathToConfig` | Path to a relay config file, absolute or relative to project root. If not specified, the compiler searches for config in `package.json` or `relay.config.*` files. | `""` |
 | `settings.lspOutputLevel` | LSP output verbosity level. Options: `debug`, `quiet`, `quiet-with-errors`, `verbose` | `"quiet-with-errors"` |
-| `settings.useVSCodeRelaySettings` | When enabled, loads `pathToConfig` from `.vscode/settings.json` if not set above. | `false` |
+| `settings.useVSCodeRelaySettings` | When enabled and `pathToConfig` is not set, reads `relay.pathToConfig` and `relay.rootDirectory` from `.vscode/settings.json`, as the VS Code Relay extension does. | `false` |
 
 ### Project-specific settings
 
@@ -71,7 +71,7 @@ For teams where some developers use VS Code with the [Relay extension](https://m
 }
 ```
 
-When enabled, LSP-relay will look for `relay.pathToConfig` in your project's `.vscode/settings.json`:
+When enabled and `pathToConfig` is not set, LSP-relay reads `relay.pathToConfig` and `relay.rootDirectory` from your project's `.vscode/settings.json`. As in the VS Code extension, the server starts in `rootDirectory` and `pathToConfig` is relative to it:
 
 ```json
 {
@@ -97,5 +97,5 @@ If you use [direnv](https://direnv.net/), the environment will be activated auto
 
 ```bash
 pixi run format  # Auto-format with ruff
-pixi run lint    # Check with flake8/pycodestyle
+pixi run lint    # Check with flake8
 ```

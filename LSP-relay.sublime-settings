@@ -9,8 +9,10 @@
 		// LSP output verbosity level.
 		// Possible values: "debug", "quiet", "quiet-with-errors", "verbose"
 		"lspOutputLevel": "quiet-with-errors",
-		// When enabled, loads pathToConfig from .vscode/settings.json if not set above.
-		// Looks for "relay.pathToConfig" (either as a flat key or nested under "relay").
+		// When enabled and pathToConfig is not set, reads relay.pathToConfig and relay.rootDirectory from
+		// .vscode/settings.json. As in the VS Code Relay extension, rootDirectory is where the server starts
+		// and pathToConfig is relative to it.
+		// Both work as flat keys ("relay.pathToConfig") or nested under "relay".
 		// Useful for projects where other developers use VS Code with the Relay extension.
 		"useVSCodeRelaySettings": false
 	},

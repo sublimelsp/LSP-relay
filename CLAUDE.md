@@ -12,7 +12,7 @@ This is a Sublime Text package using the `lsp_utils` framework:
 
 - **plugin.py** - Main plugin implementing `LspPlugin` from LSP (Python 3.14 plugin host, lsp_utils 4.x). Contains the `LspRelayPlugin` class that:
   - Installs the server and fills `${node_bin}`/`${server_path}` via `NodeManager.on_pre_start_async`
-  - Resolves config paths including VS Code settings interop (`_get_config_path`, `_get_vscode_relay_path_to_config`)
+  - Resolves config paths including VS Code settings interop (`_get_config_path`, `_get_vscode_relay_settings`)
   - Appends `lsp`, `--output=<lspOutputLevel>` and the config path to the command (`on_pre_start_async`)
   - Validates that a Relay config exists before starting, raising `PluginStartError` otherwise (`_validate_config`)
 
@@ -52,5 +52,5 @@ If using [direnv](https://direnv.net/), the environment activates automatically 
 **Python formatting and linting (using pixi):**
 ```bash
 pixi run format  # Auto-format with ruff
-pixi run lint    # Check with flake8/pycodestyle
+pixi run lint    # Check with flake8
 ```

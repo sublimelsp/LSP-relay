@@ -29,7 +29,7 @@
                     "useVSCodeRelaySettings": {
                       "type": "boolean",
                       "default": false,
-                      "markdownDescription": "When enabled, loads `pathToConfig` from `.vscode/settings.json` if not set above. Looks for `relay.pathToConfig` (either as a flat key or nested under `relay`)."
+                      "markdownDescription": "When enabled and `pathToConfig` is not set, reads `relay.pathToConfig` and `relay.rootDirectory` from `.vscode/settings.json`, as the VS Code Relay extension does. Both work as flat keys or nested under `relay`."
                     }
                   },
                   "type": "object"
