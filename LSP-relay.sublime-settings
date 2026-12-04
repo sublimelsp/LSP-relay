@@ -14,5 +14,10 @@
 		// Useful for projects where other developers use VS Code with the Relay extension.
 		"useVSCodeRelaySettings": false
 	},
-	"selector": "source.js | source.jsx | source.ts | source.tsx"
+	"selector": "source.js | source.jsx | source.ts | source.tsx",
+	// LSP sends go-to-definition, references and rename to the matching server with the highest priority_selector
+	// score, and a tie goes to whichever server started first. Without this, Relay ties with LSP-typescript in every
+	// JS/TS file and can take over navigation outside graphql blocks. Syntaxes that embed GraphQL in graphql`` tags
+	// scope the template as source.graphql, so Relay wins only there.
+	"priority_selector": "source.graphql"
 }

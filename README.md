@@ -13,6 +13,8 @@ Provides an LSP client for the [Relay Compiler](https://relay.dev/docs/guides/co
 
 This language server operates on JavaScript and TypeScript files (`source.js`, `source.jsx`, `source.ts`, `source.tsx`). It provides IDE features within `graphql` tagged template literals where Relay fragments, queries, mutations, and subscriptions are defined.
 
+Go-to-definition, references and rename are sent to only one server per request. The `priority_selector` is `source.graphql`, so Relay handles them inside `graphql` templates and LSP-typescript everywhere else. This needs a syntax that scopes the template body as `source.graphql` (for example a JS Custom syntax with a `graphql` custom template tag). With a syntax that doesn't, LSP-typescript answers those requests inside the templates too.
+
 ## Configuration
 
 ### Relay configuration
