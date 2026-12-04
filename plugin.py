@@ -57,6 +57,7 @@ class LspRelayPlugin(LspPlugin):
             args.append(config_path)
         context.configuration.command.extend(args)
         cls._validate_config(context, args)
+        log(f"starting server in {context.working_directory} with {context.configuration.command}")
 
     @classmethod
     def _validate_config(cls, context: OnPreStartContext, args: list[str]) -> None:
