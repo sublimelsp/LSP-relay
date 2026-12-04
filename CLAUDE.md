@@ -14,6 +14,7 @@ This is a Sublime Text package using the `lsp_utils` framework:
   - Installs the server and fills `${node_bin}`/`${server_path}` via `NodeManager.on_pre_start_async`
   - Resolves config paths including VS Code settings interop (`_get_config_path`, `_get_vscode_relay_settings`)
   - Appends `lsp`, `--output=<lspOutputLevel>` and the config path to the command (`on_pre_start_async`)
+  - Checks that watchman is on the server's PATH, raising `PluginStartError` otherwise (`_require_watchman`). The Relay LSP panics without it, and the package doesn't install it (see the README's Requirements)
   - Validates that a Relay config exists before starting, raising `PluginStartError` otherwise (`_validate_config`)
 
 - **language-server/** - Contains `package.json` that declares `relay-compiler` as a dependency. The actual server binary comes from `node_modules/relay-compiler/cli.js`

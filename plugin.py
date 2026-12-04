@@ -11,8 +11,11 @@ from typing import Any
 from typing import final
 from typing import override
 import os
+import shutil
 import subprocess
 import sublime
+
+WATCHMAN_INSTALL_URL = "https://facebook.github.io/watchman/docs/install"
 
 # The relay-compiler LSP exits with this error when stdin closes during the handshake, which only happens once it has
 # found and loaded a valid config. Any other output means the config could not be found or loaded.
@@ -53,9 +56,11 @@ class LspRelayPlugin(LspPlugin):
             # Passed as a variable so the path is substituted once and a `$` in it isn't expanded.
             context.variables["relay_config_path"] = config_path
             config_args.append("${relay_config_path}")
+        env = cls._get_server_env(context)
+        cls._require_watchman(env)
         # At "quiet" the compiler prints nothing, so the check always uses an output level that reports the error.
         cls._validate_config(
-            context, context.configuration.command + ["lsp", "--output=quiet-with-errors"] + config_args
+            context, env, context.configuration.command + ["lsp", "--output=quiet-with-errors"] + config_args
         )
         output_level = settings.get("lspOutputLevel") or "quiet-with-errors"
         context.configuration.command.extend(["lsp", f"--output={output_level}"] + config_args)
@@ -63,15 +68,32 @@ class LspRelayPlugin(LspPlugin):
         log(f"starting server in {context.working_directory} with {command}")
 
     @classmethod
-    def _validate_config(cls, context: OnPreStartContext, command: list[str]) -> None:
-        """Abort the start with the compiler's own error unless it finds a valid Relay config."""
-        # Expanded the same way as LSP's launcher does it.
-        command = [os.path.expanduser(arg) for arg in sublime.expand_variables(command, context.variables)]
+    def _get_server_env(cls, context: OnPreStartContext) -> dict[str, str]:
+        """Build the environment the server will get, merged the same way as LSP's launcher does it."""
         env = os.environ.copy()
         for key, value in context.configuration.env.items():
             value = sublime.expand_variables(value, context.variables)
-            # Same merge as LSP's launcher: the configured PATH goes in front of the system PATH.
-            env[key] = value + os.pathsep + env["PATH"] if key == "PATH" else value
+            # The configured PATH goes in front of the system PATH.
+            env[key] = value + os.pathsep + env.get("PATH", "") if key == "PATH" else value
+        return env
+
+    @classmethod
+    def _require_watchman(cls, env: dict[str, str]) -> None:
+        """Abort the start if watchman is missing: the Relay language server panics without it."""
+        if shutil.which("watchman", path=env.get("PATH")):
+            return
+        log(
+            "watchman was not found, and the Relay language server cannot run without it. Install it "
+            f"(see {WATCHMAN_INSTALL_URL}) and make sure it is on Sublime Text's PATH. "
+            f"PATH searched: {env.get('PATH', '')}"
+        )
+        raise PluginStartError("watchman not found. The Relay language server needs it. See the console.")
+
+    @classmethod
+    def _validate_config(cls, context: OnPreStartContext, env: dict[str, str], command: list[str]) -> None:
+        """Abort the start with the compiler's own error unless it finds a valid Relay config."""
+        # Expanded the same way as LSP's launcher does it.
+        command = [os.path.expanduser(arg) for arg in sublime.expand_variables(command, context.variables)]
         # LSP's launcher falls back to Sublime's working directory when the configured one doesn't exist.
         cwd = (
             context.working_directory

@@ -6,8 +6,28 @@ Provides an LSP client for the [Relay Compiler](https://relay.dev/docs/guides/co
 
 ## Installation
 
+* Install [watchman](https://facebook.github.io/watchman/docs/install) (see [Requirements](#requirements)).
 * Install [LSP](https://packagecontrol.io/packages/LSP) and `LSP-relay` from Package Control.
 * Restart Sublime.
+
+## Requirements
+
+The Relay language server needs [watchman](https://facebook.github.io/watchman/) to find and track your project's files, and crashes on startup without it. LSP-relay doesn't install it, so install it yourself, for example:
+
+* macOS: `brew install watchman`
+* Linux and Windows: see the [watchman installation docs](https://facebook.github.io/watchman/docs/install)
+
+watchman must be on the `PATH` Sublime Text sees. If it isn't, LSP-relay doesn't start and the console (`View > Show Console`) prints the `PATH` it searched. When Sublime is started from the Dock or a desktop launcher, that `PATH` can differ from your shell's. In that case, add watchman's folder in the server's `env` setting:
+
+```json
+{
+  "env": {
+    "PATH": "/path/to/watchman/bin"
+  }
+}
+```
+
+LSP prepends this to the system `PATH`.
 
 ## Applicable Selectors
 
