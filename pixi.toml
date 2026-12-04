@@ -10,7 +10,7 @@ lint = "flake8 plugin.py --max-line-length=120 && pycodestyle plugin.py --max-li
 format = "ruff format plugin.py --line-length=120"
 
 [dependencies]
-python = ">=3.8,<3.9"
+python = ">=3.14,<3.15"
 flake8 = "*"
 pycodestyle = "*"
 ruff = "*"

@@ -10,10 +10,11 @@ LSP-relay is a Sublime Text plugin that provides an LSP client for the Relay Com
 
 This is a Sublime Text package using the `lsp_utils` framework:
 
-- **plugin.py** - Main plugin implementing `NpmClientHandler` from lsp_utils. Contains the `LspRelayPlugin` class that:
-  - Validates Relay config exists before starting server (`can_start`)
+- **plugin.py** - Main plugin implementing `LspPlugin` from LSP (Python 3.14 plugin host, lsp_utils 4.x). Contains the `LspRelayPlugin` class that:
+  - Installs the server and fills `${node_bin}`/`${server_path}` via `NodeManager.on_pre_start_async`
   - Resolves config paths including VS Code settings interop (`_get_config_path`, `_get_vscode_relay_path_to_config`)
-  - Configures CLI arguments (`get_binary_arguments`)
+  - Appends `lsp`, `--output=<lspOutputLevel>` and the config path to the command (`on_pre_start_async`)
+  - Validates that a Relay config exists before starting, raising `PluginStartError` otherwise (`_validate_config`)
 
 - **language-server/** - Contains `package.json` that declares `relay-compiler` as a dependency. The actual server binary comes from `node_modules/relay-compiler/cli.js`
 
@@ -23,7 +24,9 @@ This is a Sublime Text package using the `lsp_utils` framework:
 
 ## Key Implementation Details
 
-The plugin starts `relay-compiler lsp` as the language server. Before starting, it validates that a valid Relay config exists by running the command in a subprocess and checking the exit code.
+The plugin starts `relay-compiler lsp` as the language server. Before starting, it validates that a valid Relay config exists by running the command in a subprocess with stdin closed: a valid config makes the compiler fail with `ProtocolError`, anything else is a config error and is printed to the console.
+
+Sublime Text 4200+ has no Python 3.8 plugin host, so the package targets 3.14 (`.python-version`). The 3.14 `lsp_utils` has no `NpmClientHandler`.
 
 Config path resolution order:
 1. `pathToConfig` setting (resolved relative to workspace if not absolute)

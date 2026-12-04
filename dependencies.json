@@ -1,7 +1,8 @@
 {
     "*": {
         "*": [
-            "lsp_utils"
+            "lsp_utils",
+            "sublime_lib"
         ]
     }
 }
