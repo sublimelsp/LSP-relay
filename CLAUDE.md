@@ -30,27 +30,9 @@ Sublime Text 4200+ has no Python 3.8 plugin host, so the package targets 3.14 (`
 
 Config path resolution order:
 1. `pathToConfig` setting (resolved relative to workspace if not absolute)
-2. If `useVSCodeRelaySettings` is enabled, reads from `.vscode/settings.json`
+2. If `useVSCodeRelaySettings` is enabled, reads `relay.pathToConfig` and `relay.rootDirectory` from `.vscode/settings.json` (see the README)
 3. Falls back to Relay compiler's default config discovery
 
-## Testing Locally
+## Development
 
-Install the package in Sublime Text's Packages folder (symlink or copy), then open a project with Relay configuration.
-
-## Development Setup
-
-This project uses [pixi](https://pixi.sh/) for Python environment management:
-
-```bash
-pixi install
-```
-
-If using [direnv](https://direnv.net/), the environment activates automatically via `.envrc`.
-
-## Code Style
-
-**Python formatting and linting (using pixi):**
-```bash
-pixi run format  # Auto-format with ruff
-pixi run lint    # Check with flake8
-```
+Setup, local testing, formatting and linting are in the Development section of [README.md](README.md#development).

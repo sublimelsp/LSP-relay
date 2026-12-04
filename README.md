@@ -93,6 +93,10 @@ pixi install
 
 If you use [direnv](https://direnv.net/), the environment will be activated automatically when you enter the project directory.
 
+### Testing locally
+
+Symlink or copy the package into Sublime Text's `Packages` folder, then open a project with a Relay configuration.
+
 ### Formatting and Linting
 
 ```bash
