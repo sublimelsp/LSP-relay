@@ -101,21 +101,25 @@ class LspRelayPlugin(LspPlugin):
             RELAY_VERSION,
             # Only this platform's binary is kept, so the directory differs per platform.
             relative_binary.as_posix(),
-            # Installed with npm by earlier versions of this package.
-            legacy_dirs=sorted(storage_path.glob("language-server-*")),
+            # Installed with npm by earlier versions of this package: language-server/ by lsp_utils' NpmClientHandler,
+            # language-server-<hash>/ by its NodeManager.
+            legacy_dirs=list(storage_path.glob("language-server*")),
         )
 
         def install(path: Path) -> None:
             download_and_extract(RELAY_URL, path, executables=[relative_binary.as_posix()])
-            # The package has binaries for every platform, about 106 MB in all. Keep only this platform's.
+            # The package has binaries for every platform, about 106 MB in all. Keep only this platform's. This only
+            # saves space, so a folder a later release drops or a file that can't be deleted doesn't fail the install.
             for other in RELAY_BINARIES.values():
                 if other.parent != relative_binary.parent:
-                    shutil.rmtree(path / other.parent)
+                    shutil.rmtree(path / other.parent, ignore_errors=True)
 
         server_dir = install_dir.install(install)
         binary = server_dir / relative_binary
         if not binary.is_file():
-            raise PluginStartError(f"relay-compiler binary not found at {binary}")
+            # The install is marked complete, so lsp_utils won't download it again by itself.
+            log(f"relay-compiler binary not found at {binary}. Delete {server_dir} and restart Sublime Text.")
+            raise PluginStartError("relay-compiler binary not found. See the console.")
         return binary
 
     @classmethod
