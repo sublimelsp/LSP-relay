@@ -121,5 +121,5 @@ Symlink or copy the package into Sublime Text's `Packages` folder, then open a p
 
 ```bash
 pixi run format  # Auto-format with ruff
-pixi run lint    # Check with flake8
+pixi run lint    # Check with ruff
 ```
