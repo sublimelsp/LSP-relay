@@ -93,16 +93,26 @@ class LspRelayPlugin(LspPlugin):
         if relative_binary is None:
             raise PluginStartError(f"relay-compiler has no binary for {platform} ({arch})")
         storage_path = cls.plugin_storage_path
+        # Written by lsp_utils' NodeManager, which earlier versions of this package used.
+        (storage_path / ".node-version").unlink(missing_ok=True)
         install_dir = InstallDirectory(
             storage_path,
             "server",
             RELAY_VERSION,
+            # Only this platform's binary is kept, so the directory differs per platform.
+            relative_binary.as_posix(),
             # Installed with npm by earlier versions of this package.
             legacy_dirs=sorted(storage_path.glob("language-server-*")),
         )
-        server_dir = install_dir.install(
-            lambda path: download_and_extract(RELAY_URL, path, executables=[relative_binary.as_posix()])
-        )
+
+        def install(path: Path) -> None:
+            download_and_extract(RELAY_URL, path, executables=[relative_binary.as_posix()])
+            # The package has binaries for every platform, about 106 MB in all. Keep only this platform's.
+            for other in RELAY_BINARIES.values():
+                if other.parent != relative_binary.parent:
+                    shutil.rmtree(path / other.parent)
+
+        server_dir = install_dir.install(install)
         binary = server_dir / relative_binary
         if not binary.is_file():
             raise PluginStartError(f"relay-compiler binary not found at {binary}")
