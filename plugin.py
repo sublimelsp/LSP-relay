@@ -19,9 +19,21 @@ import sys
 
 WATCHMAN_INSTALL_URL = "https://facebook.github.io/watchman/docs/install"
 
-# The relay-compiler LSP exits with this error when stdin closes during the handshake, which only happens once it has
-# found and loaded a valid config. Any other output means the config could not be found or loaded.
-VALID_CONFIG_MARKER = "Relay LSP unexpectedly terminated: ProtocolError"
+# relay prints this prefix when the LSP itself fails, here because stdin closes during the handshake. The LSP only
+# starts once a config is found and loaded, so any other output is a config error. What follows the prefix is an error
+# from relay's LSP library, which relay doesn't control, so only the prefix is matched.
+VALID_CONFIG_MARKER = "Relay LSP unexpectedly terminated"
+
+# The native binary inside the relay-compiler npm package for each (sublime.platform(), sublime.arch()), as its
+# index.js picks it. Running it directly instead of through cli.js means there is no node process in between, which
+# would leave relay running when only node is killed.
+RELAY_BINARIES = {
+    ("osx", "x64"): Path("macos-x64", "relay"),
+    ("osx", "arm64"): Path("macos-arm64", "relay"),
+    ("linux", "x64"): Path("linux-x64", "relay"),
+    ("linux", "arm64"): Path("linux-arm64", "relay"),
+    ("windows", "x64"): Path("win-x64", "relay.exe"),
+}
 
 
 def log(message: str) -> None:
@@ -45,6 +57,7 @@ class LspRelayPlugin(LspPlugin):
     def on_pre_start_async(cls, context: OnPreStartContext) -> None:
         """Install the server, then append the output level and config path to the command."""
         package_name = cls.plugin_storage_path.name
+        # Node is only needed to install relay-compiler with npm. The server runs relay's native binary.
         NodeManager.on_pre_start_async(
             context,
             cls.plugin_storage_path,
@@ -52,11 +65,19 @@ class LspRelayPlugin(LspPlugin):
             Path("node_modules", "relay-compiler", "cli.js"),
             node_version_requirement=">=18",
         )
+        context.variables["relay_bin"] = str(cls._get_relay_binary(Path(context.variables["server_path"]).parent))
         settings = context.configuration.settings
+        path = settings.get("pathToConfig")
+        if not path and settings.get("useVSCodeRelaySettings") and context.working_directory:
+            vscode = cls._get_vscode_relay_settings(context.working_directory)
+            if root_directory := vscode.get("rootDirectory"):
+                # As in the VS Code extension, the server starts in rootDirectory and pathToConfig is relative to it.
+                context.working_directory = os.path.join(context.working_directory, os.path.expanduser(root_directory))
+            path = vscode.get("pathToConfig")
         config_args = []
-        if config_path := cls._get_config_path(context, settings):
+        if path:
             # Passed as a variable so the path is substituted once and a `$` in it isn't expanded.
-            context.variables["relay_config_path"] = config_path
+            context.variables["relay_config_path"] = cls._resolve_config_path(path, context.working_directory)
             config_args.append("${relay_config_path}")
         env = cls._get_server_env(context)
         cls._require_watchman(env)
@@ -68,6 +89,18 @@ class LspRelayPlugin(LspPlugin):
         context.configuration.command.extend(["lsp", f"--output={output_level}"] + config_args)
         command = sublime.expand_variables(context.configuration.command, context.variables)
         log(f"starting server in {context.working_directory} with {command}")
+
+    @classmethod
+    def _get_relay_binary(cls, package_dir: Path) -> Path:
+        """Return relay's native binary for this platform from the installed relay-compiler package."""
+        platform, arch = sublime.platform(), sublime.arch()
+        relative = RELAY_BINARIES.get((platform, arch))
+        if relative is None:
+            raise PluginStartError(f"relay-compiler has no binary for {platform} ({arch})")
+        binary = package_dir / relative
+        if not binary.is_file():
+            raise PluginStartError(f"relay-compiler binary not found at {binary}")
+        return binary
 
     @classmethod
     def _get_server_env(cls, context: OnPreStartContext) -> dict[str, str]:
@@ -123,22 +156,15 @@ class LspRelayPlugin(LspPlugin):
             raise PluginStartError("No valid Relay configuration found. See the console for the compiler's error.")
 
     @classmethod
-    def _get_config_path(cls, context: OnPreStartContext, settings: Any) -> str | None:
-        """
-        Resolve the config path from `pathToConfig`, falling back to the VS Code Relay settings if enabled.
-
-        Like the VS Code extension, `relay.rootDirectory` moves the server's working directory, and
-        `relay.pathToConfig` is relative to it.
-        """
-        base = context.working_directory or ""
-        path = settings.get("pathToConfig")
-        if not path and settings.get("useVSCodeRelaySettings") and base:
-            vscode = cls._get_vscode_relay_settings(base)
-            if root_directory := vscode.get("rootDirectory"):
-                base = context.working_directory = os.path.join(base, os.path.expanduser(root_directory))
-            path = vscode.get("pathToConfig")
-        # os.path.join keeps an absolute path as it is.
-        return os.path.join(base, os.path.expanduser(path)) if path else None
+    def _resolve_config_path(cls, path: str, base: str | None) -> str:
+        """Resolve a config path, which is relative to the project folder unless it is absolute."""
+        path = os.path.expanduser(path)
+        if os.path.isabs(path):
+            return path
+        if not base:
+            log(f"pathToConfig {path!r} is relative to the project folder, but no folder is open.")
+            raise PluginStartError("Relative pathToConfig needs an open folder. See the console.")
+        return os.path.join(base, path)
 
     @classmethod
     def _get_vscode_relay_settings(cls, workspace_path: str) -> dict[str, Any]:

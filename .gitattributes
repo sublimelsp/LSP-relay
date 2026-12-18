@@ -3,3 +3,6 @@ renovate.json export-ignore
 pixi.toml export-ignore
 pixi.lock export-ignore
 CLAUDE.md export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore
+pyproject.toml export-ignore
