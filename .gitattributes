@@ -1,0 +1,5 @@
+renovate.json export-ignore
+.envrc export-ignore
+pixi.toml export-ignore
+pixi.lock export-ignore
+CLAUDE.md export-ignore

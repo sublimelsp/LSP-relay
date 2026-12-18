@@ -1,0 +1,25 @@
+{
+	"command": ["${node_bin}", "${server_path}"],
+	"settings": {
+		// Path to a relay config file (absolute or relative to project root).
+		// Supports: relay.config.json, relay.config.js, relay.config.cjs, relay.config.mjs
+		// If not specified, the compiler searches for config in package.json or relay.config.* files.
+		// Example: "./relay.config.js" or "/Users/you/project/relay.config.js"
+		"pathToConfig": "",
+		// LSP output verbosity level.
+		// Possible values: "debug", "quiet", "quiet-with-errors", "verbose"
+		"lspOutputLevel": "quiet-with-errors",
+		// When enabled and pathToConfig is not set, reads relay.pathToConfig and relay.rootDirectory from
+		// .vscode/settings.json. As in the VS Code Relay extension, rootDirectory is where the server starts
+		// and pathToConfig is relative to it.
+		// Both work as flat keys ("relay.pathToConfig") or nested under "relay".
+		// Useful for projects where other developers use VS Code with the Relay extension.
+		"useVSCodeRelaySettings": false
+	},
+	"selector": "source.js | source.jsx | source.ts | source.tsx",
+	// LSP sends go-to-definition, references and rename to the matching server with the highest priority_selector
+	// score, and a tie goes to whichever server started first. Without this, Relay ties with LSP-typescript in every
+	// JS/TS file and can take over navigation outside graphql blocks. Syntaxes that embed GraphQL in graphql`` tags
+	// scope the template as source.graphql, so Relay wins only there.
+	"priority_selector": "source.graphql"
+}
