@@ -10,7 +10,7 @@ LSP-relay is a Sublime Text plugin that provides an LSP client for the Relay Com
 
 This is a Sublime Text package using the `lsp_utils` framework:
 
-- **plugin.py** - Main plugin implementing `LspPlugin` from LSP (Python 3.14 plugin host, lsp_utils 4.x). Contains the `LspRelayPlugin` class that:
+- **plugin.py** - Main plugin implementing `LspPlugin` from LSP (Python 3.8 plugin host, lsp_utils 4.x). Contains the `LspRelayPlugin` class that:
   - Installs the server and fills `${node_bin}`/`${server_path}` via `NodeManager.on_pre_start_async`
   - Resolves config paths including VS Code settings interop (`_get_config_path`, `_get_vscode_relay_settings`)
   - Appends `lsp`, `--output=<lspOutputLevel>` and the config path to the command (`on_pre_start_async`)
@@ -27,7 +27,7 @@ This is a Sublime Text package using the `lsp_utils` framework:
 
 The plugin starts `relay-compiler lsp` as the language server. Before starting, it validates that a valid Relay config exists by running the command in a subprocess with stdin closed: a valid config makes the compiler fail with `ProtocolError`, anything else is a config error and is printed to the console.
 
-Sublime Text 4200+ has no Python 3.8 plugin host, so the package targets 3.14 (`.python-version`). The 3.14 `lsp_utils` has no `NpmClientHandler`.
+The package targets the Python 3.8 plugin host (`.python-version`), because the repository's type check runs every package as 3.8. Sublime Text 4200+ has no 3.8 host and runs the package on 3.14, so the code must work on both: import `override` from `typing_extensions`, not `typing`. lsp_utils 4.x has no `NpmClientHandler`.
 
 Config path resolution order:
 1. `pathToConfig` setting (resolved relative to workspace if not absolute)
