@@ -1,6 +1,7 @@
 """LSP client for the Relay compiler's built-in language server."""
 
 from __future__ import annotations
+
 from LSP.plugin import LspPlugin
 from LSP.plugin import OnPreStartContext
 from LSP.plugin import PluginStartError
@@ -9,11 +10,12 @@ from pathlib import Path
 from sublime_lib import ResourcePath
 from typing import Any
 from typing import final
-from typing import override
+from typing_extensions import override
 import os
 import shutil
-import subprocess
 import sublime
+import subprocess
+import sys
 
 WATCHMAN_INSTALL_URL = "https://facebook.github.io/watchman/docs/install"
 
@@ -112,7 +114,7 @@ class LspRelayPlugin(LspPlugin):
                 errors="replace",
                 timeout=60,
                 # Keep Windows from flashing a console window, as LSP's own launcher does.
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
             )
         except subprocess.TimeoutExpired as e:
             raise PluginStartError("Relay config check timed out after 60s") from e
