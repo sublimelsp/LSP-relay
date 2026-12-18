@@ -12,6 +12,8 @@ Provides an LSP client for the [Relay Compiler](https://relay.dev/docs/guides/co
 
 ## Requirements
 
+LSP-relay downloads the Relay compiler itself, so it doesn't need Node.js. The exception is a `relay.config.js` config: Relay runs `node` to read it.
+
 The Relay language server needs [watchman](https://facebook.github.io/watchman/) to find and track your project's files, and crashes on startup without it. LSP-relay doesn't install it, so install it yourself, for example:
 
 * macOS: `brew install watchman`

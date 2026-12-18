@@ -5,9 +5,9 @@ from __future__ import annotations
 from LSP.plugin import LspPlugin
 from LSP.plugin import OnPreStartContext
 from LSP.plugin import PluginStartError
-from lsp_utils import NodeManager
+from lsp_utils import download_and_extract
+from lsp_utils import InstallDirectory
 from pathlib import Path
-from sublime_lib import ResourcePath
 from typing import Any
 from typing import final
 from typing_extensions import override
@@ -19,14 +19,18 @@ import sys
 
 WATCHMAN_INSTALL_URL = "https://facebook.github.io/watchman/docs/install"
 
+# relay attaches no binaries to its GitHub releases. Its npm package has them for every platform, so the plugin
+# downloads the package's tarball directly, without Node or npm. Renovate bumps the version (see renovate.json).
+RELAY_VERSION = "20.1.1"
+RELAY_URL = f"https://registry.npmjs.org/relay-compiler/-/relay-compiler-{RELAY_VERSION}.tgz"
+
 # relay prints this prefix when the LSP itself fails, here because stdin closes during the handshake. The LSP only
 # starts once a config is found and loaded, so any other output is a config error. What follows the prefix is an error
 # from relay's LSP library, which relay doesn't control, so only the prefix is matched.
 VALID_CONFIG_MARKER = "Relay LSP unexpectedly terminated"
 
 # The native binary inside the relay-compiler npm package for each (sublime.platform(), sublime.arch()), as its
-# index.js picks it. Running it directly instead of through cli.js means there is no node process in between, which
-# would leave relay running when only node is killed.
+# index.js picks it.
 RELAY_BINARIES = {
     ("osx", "x64"): Path("macos-x64", "relay"),
     ("osx", "arm64"): Path("macos-arm64", "relay"),
@@ -56,16 +60,7 @@ class LspRelayPlugin(LspPlugin):
     @override
     def on_pre_start_async(cls, context: OnPreStartContext) -> None:
         """Install the server, then append the output level and config path to the command."""
-        package_name = cls.plugin_storage_path.name
-        # Node is only needed to install relay-compiler with npm. The server runs relay's native binary.
-        NodeManager.on_pre_start_async(
-            context,
-            cls.plugin_storage_path,
-            ResourcePath("Packages", package_name, "language-server"),
-            Path("node_modules", "relay-compiler", "cli.js"),
-            node_version_requirement=">=18",
-        )
-        context.variables["relay_bin"] = str(cls._get_relay_binary(Path(context.variables["server_path"]).parent))
+        context.variables["relay_bin"] = str(cls._install_relay())
         settings = context.configuration.settings
         path = settings.get("pathToConfig")
         if not path and settings.get("useVSCodeRelaySettings") and context.working_directory:
@@ -91,13 +86,24 @@ class LspRelayPlugin(LspPlugin):
         log(f"starting server in {context.working_directory} with {command}")
 
     @classmethod
-    def _get_relay_binary(cls, package_dir: Path) -> Path:
-        """Return relay's native binary for this platform from the installed relay-compiler package."""
+    def _install_relay(cls) -> Path:
+        """Download relay-compiler's npm package once per version and return this platform's native binary in it."""
         platform, arch = sublime.platform(), sublime.arch()
-        relative = RELAY_BINARIES.get((platform, arch))
-        if relative is None:
+        relative_binary = RELAY_BINARIES.get((platform, arch))
+        if relative_binary is None:
             raise PluginStartError(f"relay-compiler has no binary for {platform} ({arch})")
-        binary = package_dir / relative
+        storage_path = cls.plugin_storage_path
+        install_dir = InstallDirectory(
+            storage_path,
+            "server",
+            RELAY_VERSION,
+            # Installed with npm by earlier versions of this package.
+            legacy_dirs=sorted(storage_path.glob("language-server-*")),
+        )
+        server_dir = install_dir.install(
+            lambda path: download_and_extract(RELAY_URL, path, executables=[relative_binary.as_posix()])
+        )
+        binary = server_dir / relative_binary
         if not binary.is_file():
             raise PluginStartError(f"relay-compiler binary not found at {binary}")
         return binary

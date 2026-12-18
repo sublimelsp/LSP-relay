@@ -2,5 +2,19 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>sublimelsp/renovate-preset"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The relay-compiler version whose npm tarball the plugin downloads",
+      "managerFilePatterns": [
+        "/^plugin\\.py$/"
+      ],
+      "matchStrings": [
+        "RELAY_VERSION = \"(?<currentValue>.+?)\""
+      ],
+      "depNameTemplate": "relay-compiler",
+      "datasourceTemplate": "npm"
+    }
   ]
 }
